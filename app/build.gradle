@@ -1,0 +1,62 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.flowburner.app'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.flowburner.app"
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName "1.0"
+    }
+
+    // 仓库里不放签名文件，有 keystore 时用它签名，没有就产出未签名包
+    def releaseKeystore = rootProject.file('keystore/flowburner.jks')
+    signingConfigs {
+        release {
+            if (releaseKeystore.exists()) {
+                storeFile releaseKeystore
+                storePassword System.getenv('FB_KEYSTORE_PASSWORD') ?: 'flowburner'
+                keyAlias System.getenv('FB_KEY_ALIAS') ?: 'flowburner'
+                keyPassword System.getenv('FB_KEY_PASSWORD') ?: 'flowburner'
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (releaseKeystore.exists()) {
+                signingConfig signingConfigs.release
+            }
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+        encoding = 'UTF-8'
+    }
+
+    splits {
+        abi {
+            enable true
+            reset()
+            def abis = (project.findProperty('fbAbi') ?: 'arm64-v8a').split(',') as String[]
+            include(*abis)
+            universalApk false
+        }
+    }
+
+    testOptions {
+        unitTests.returnDefaultValues = true
+    }
+}
+
+dependencies {
+    testImplementation 'junit:junit:4.13.2'
+}
